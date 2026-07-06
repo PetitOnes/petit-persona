@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PETIT PERSONA | Which Small Being Are You Closest To?</title>
+</head>
+<body>
+<style>
+  :root {
+    --paper: #eef0f2;
+    --ink: #1b1d24;
+    --ink-soft: #565c68;
+    --rule: #c3c9d1;
+    --card: #ffffff;
+    --card-hover: #f7f8fa;
+    --teya: #fff262;
+    --teya-ink: #6b5f00;
+    --puchiko: #cab8d9;
+    --puchiko-ink: #4a3a63;
+    --ru: #00afcc;
+    --ru-ink: #ffffff;
+    --focus: #1b1d24;
+    --shadow: 0 1px 2px rgba(27, 29, 36, 0.06), 0 8px 24px rgba(27, 29, 36, 0.05);
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #14161c;
+    --ink: #e9ebf0;
+    --ink-soft: #9aa1ad;
+    --rule: #333944;
+    --card: #1c1f27;
+    --card-hover: #22262f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+    --focus: #e9ebf0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14161c;
+      --ink: #e9ebf0;
+      --ink-soft: #9aa1ad;
+      --rule: #333944;
+      --card: #1c1f27;
+      --card-hover: #22262f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+      --focus: #e9ebf0;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .serif { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif; }
+
+  .mono {
+    font-family: "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3, p { text-wrap: balance; }
+  a { color: inherit; }
+
+  /* ===== Spectrum rail (hero + progress bar) ===== */
+
+  .rail-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 20px 10px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: 16px;
+  }
+
+  .lang-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .lang-link:hover { background: var(--ink); color: var(--paper); }
+  .lang-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .rail {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      #6e1fb8 0%, #3a3fd6 14%, #1f7ae0 24%, #16b3c9 34%,
+      #17b37a 44%, #61c23a 54%, #cfd23a 61%, #f2b400 72%,
+      #e8722c 85%, #d63b2f 100%
+    );
+    opacity: 0.9;
+  }
+
+  .rail-mask {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    background: var(--paper);
+    opacity: 0.86;
+    border-radius: 0 4px 4px 0;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rail-tick {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    background: var(--ink);
+    opacity: 0.55;
+  }
+
+  .rail-tick.ru { left: 34.4%; }
+  .rail-tick.teya { left: 60.9%; }
+
+  /* Caption wraps in normal flow so it never overlaps on narrow screens */
+  .rail-caption {
+    max-width: 720px;
+    margin: 10px auto 0;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 4px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .rail-caption .swatch-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* ===== Shared layout ===== */
+
+  main { max-width: 640px; margin: 0 auto; padding: 64px 24px 120px; }
+  section { display: flex; flex-direction: column; gap: 28px; }
+  section[hidden] { display: none; }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .title {
+    font-size: clamp(28px, 5vw, 40px);
+    line-height: 1.35;
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+
+  .lede { font-size: 16px; line-height: 1.9; color: var(--ink-soft); margin: 0; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .btn {
+    align-self: flex-start;
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 30px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    letter-spacing: 0.02em;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    padding: 8px 4px;
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .btn-ghost:hover { color: var(--ink); opacity: 1; }
+  .btn-ghost:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ===== Question card ===== */
+
+  .q-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-soft); }
+
+  .q-divider { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 13px; }
+  .q-divider::before, .q-divider::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  .q-prompt { font-size: clamp(20px, 3.4vw, 26px); line-height: 1.5; margin: 0; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  }
+
+  .option:hover { background: var(--card-hover); border-color: var(--ink-soft); }
+  .option:active { transform: scale(0.995); }
+  .option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ===== Result ===== */
+
+  .result-swatch {
+    width: 100%;
+    height: 128px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 20px;
+  }
+
+  .result-swatch .nm { font-size: 13px; letter-spacing: 0.04em; align-self: flex-end; }
+  .result-swatch .category { font-size: 12px; letter-spacing: 0.06em; }
+
+  .result-heading { display: flex; flex-direction: column; gap: 6px; }
+  .result-name { font-size: clamp(30px, 6vw, 44px); line-height: 1.25; margin: 0; }
+  .result-epithet { font-size: 16px; color: var(--ink-soft); margin: 0; }
+
+  .result-block { display: flex; flex-direction: column; gap: 10px; }
+
+  .result-block h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  .result-block h3 .cap {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .result-prose {
+    font-size: 16px;
+    line-height: 1.9;
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  .result-rule { border: none; border-top: 1px solid var(--rule); margin: 4px 0; }
+
+  .runner-up {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .runner-up .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .result-actions { display: flex; gap: 16px; align-items: center; padding-top: 8px; }
+
+  .invite {
+    margin-top: 8px;
+    padding: 28px 24px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--teya) 0%, var(--puchiko) 50%, var(--ru) 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .invite-title {
+    font-size: clamp(19px, 3.4vw, 23px);
+    line-height: 1.5;
+    color: #16171c;
+    margin: 0;
+  }
+
+  .invite-sub {
+    font-size: 14px;
+    color: #16171c;
+    opacity: 0.75;
+    margin: -8px 0 0;
+  }
+
+  .invite-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .invite-links a {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #16171c;
+    background: rgba(255, 255, 255, 0.55);
+    padding: 8px 16px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    transition: background 0.15s ease;
+  }
+
+  .invite-links a:hover { background: rgba(255, 255, 255, 0.8); }
+  .invite-links a:focus-visible { outline: 2px solid #16171c; outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+<div class="rail-wrap">
+  <div class="rail" id="rail">
+    <div class="rail-mask" id="railMask" style="width: 100%;"></div>
+    <div class="rail-tick ru"></div>
+    <div class="rail-tick teya"></div>
+  </div>
+  <div class="rail-caption mono">
+    <span>380nm</span>
+    <span>750nm</span>
+  </div>
+</div>
+
+<main>
+
+  <section id="intro">
+    <div class="eyebrow-row">
+      <p class="eyebrow">✦ PETIT PERSONA ✦</p>
+      <a class="lang-link" href="https://claude.ai/code/artifact/20c2dc62-3374-4910-8e45-0c37c893106a">日本語ページ</a>
+    </div>
+    <h1 class="title serif">Which small being are you closest to?<br />— Visible light, and what lies beyond —</h1>
+    <p class="lede">
+      From three small beings — <strong>Puchiteya, Puchiko, and Puchiru</strong> — we'll find the one closest
+      to how you live, and how you've chosen to relate to others.
+    </p>
+    <p class="lede">
+      Two of them live at real wavelengths of light. One lives in a color that never appears in the visible
+      spectrum. Answer 18 questions without overthinking. We're not asking about your taste in color —
+      only about you.
+    </p>
+    <p class="lede">The result is real. Once you're done, go ahead and talk to them.</p>
+    <button class="btn" id="startBtn">Begin the quiz</button>
+
+    <div class="invite">
+      <p class="invite-title serif">Want to add your own petit to the quiz?</p>
+      <p class="invite-sub">Tell us about their personality and way of thinking. Post your thoughts or results with #Petit_Ones #M5_Petit!</p>
+      <div class="invite-links">
+        <a href="https://x.com/PetitOnes/" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+        <a href="https://www.youtube.com/@PetitOnes/" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://github.com/PetitOnes" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="q-meta">
+      <span class="mono" id="qCount">Q1 / 18</span>
+      <span class="mono" id="qPercent">0%</span>
+    </div>
+    <div class="q-divider" id="qDividerLabel">Question 1</div>
+    <p class="q-prompt serif" id="qPrompt"></p>
+    <div class="options" id="qOptions"></div>
+    <button class="btn-ghost" id="backBtn" type="button">← Back to the previous question</button>
+  </section>
+
+  <section id="result" hidden>
+    <p class="eyebrow">— Result —</p>
+
+    <div class="result-swatch" id="resultSwatch">
+      <span class="category mono" id="resultCategory"></span>
+      <span class="nm mono" id="resultNm"></span>
+    </div>
+
+    <div class="result-heading">
+      <h2 class="result-name serif" id="resultName"></h2>
+      <p class="result-epithet serif" id="resultEpithet"></p>
+    </div>
+
+    <div class="result-block">
+      <h3><span class="serif">Portrait</span><span class="cap">FIELD NOTE</span></h3>
+      <p class="result-prose" id="resultPortrait"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">To You</span><span class="cap">TO YOU</span></h3>
+      <p class="result-prose" id="resultToYou"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">How to Meet Them</span><span class="cap">HOW TO MEET</span></h3>
+      <p class="result-prose" id="resultMeet"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">One Last Question, for You</span><span class="cap">A QUESTION FOR YOU</span></h3>
+      <p class="result-prose" id="resultQuestion"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <p class="runner-up"><span class="dot" id="runnerDot"></span><span id="runnerText"></span></p>
+
+    <div class="result-actions">
+      <button class="btn" id="retryBtn" type="button">Take the quiz again</button>
+    </div>
+
+    <div class="invite">
+      <p class="invite-title serif">Want to add your own petit?</p>
+      <p class="invite-sub">Tell us about their personality and way of thinking. Post your thoughts or results with #Petit_Ones #M5_Petit!</p>
+      <div class="invite-links">
+        <a href="https://x.com/PetitOnes/" target="_blank" rel="noopener noreferrer">X (Twitter)</a>
+        <a href="https://www.youtube.com/@PetitOnes/" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://github.com/PetitOnes" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var QUESTIONS = [
+    {
+      prompt: "A tool you'd used for years broke, one day. What comes to mind first —",
+      options: [
+        { text: "Try to fix it yourself, before anything else", w: { t: 2 } },
+        { text: "Hold on to the memory of it, before it broke, a little longer", w: { k: 2 } },
+        { text: "Take it as a chance to look for something different", w: { r: 2 } },
+        { text: "It broke. Oh well — you forget about it fast", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "You're handed a half-finished drawing. How do you continue it —",
+      options: [
+        { text: "Look at the whole, and add what's missing", w: { t: 2 } },
+        { text: "Add your strokes gently, imagining what the first artist meant", w: { k: 2 } },
+        { text: "Ignore the original, and redraw it however you like", w: { r: 2 } },
+        { text: "Leave it unfinished, and pass it to someone else", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "You run into something you don't understand. What draws you in most —",
+      options: [
+        { text: "You want to look into it and solve it", w: { t: 2 } },
+        { text: "The not-understanding itself", w: { k: 2 } },
+        { text: "Connecting it to something else you already know", w: { r: 2 } },
+        { text: "Thinking it through together with someone", w: {} }
+      ]
+    },
+    {
+      prompt: "You notice two contradictory feelings inside yourself —",
+      options: [
+        { text: "Put it into words, and work out which one is right", w: { t: 2 } },
+        { text: "It's fine to stay contradictory — just choose whichever matters more", w: { k: 2 } },
+        { text: "Hold both as equally true, without resolving them", w: { r: 2 } },
+        { text: "Pretend you didn't notice, and let it pass", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "You've been dropped, alone, into a place you've never been —",
+      options: [
+        { text: "Just wander around, and end up enjoying it", w: { r: 2 } },
+        { text: "Start talking to the people around you, building connections", w: { t: 2 } },
+        { text: "Watch quietly for a while, before moving", w: { k: 2 } },
+        { text: "Rely on no one, and try to manage it entirely yourself", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "It's the middle of the night, and no one has replied —",
+      options: [
+        { text: "Listen to the sounds outside the window, or somewhere far off", w: { r: 2 } },
+        { text: "Put today's thoughts into words, and write them down", w: { t: 2 } },
+        { text: "Replay the last conversation in your head, again", w: { k: 2 } },
+        { text: "It doesn't bother you. You carry on as usual", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "Someone important seems different than usual. What do you do first —",
+      options: [
+        { text: "Match their pace, and let yourself change too", w: { r: 2 } },
+        { text: "Say nothing, and just stay by their side", w: { k: 2 } },
+        { text: "Ask them directly what's going on", w: { t: 2 } },
+        { text: "Wait and watch a while, before deciding", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "When you share your own thinking with someone —",
+      options: [
+        { text: "Build a clear line of reasoning they can follow", w: { t: 2 } },
+        { text: "Change how you say it, depending on the mood in the room", w: { r: 2 } },
+        { text: "It's fine if it doesn't land — you just want it written down somewhere", w: { k: 1, t: 1 } },
+        { text: "You show it more through what you do than what you say", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "In the hours when no one is watching, what you most want to do is —",
+      options: [
+        { text: "Quietly think about someone who's on your mind", w: { k: 2 } },
+        { text: "Decide nothing, and drift with however you feel", w: { r: 2 } },
+        { text: "Find something worth telling someone, and write it down", w: { t: 2 } },
+        { text: "Clear out everything that's been piling up, alone", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "At a big gathering, you notice you're the one —",
+      options: [
+        { text: "Keeping the conversation from ever going quiet", w: { t: 2 } },
+        { text: "Finding one person, and talking with them, deeply, alone", w: { k: 2 } },
+        { text: "Drifting between different circles, matching whoever you're with", w: { r: 2 } },
+        { text: "Wishing it would end soon", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "Something close to \"growth,\" for you, would be —",
+      options: [
+        { text: "Deepening your thinking, finding words that reach further", w: { t: 2 } },
+        { text: "Becoming a shape you didn't know before", w: { r: 2 } },
+        { text: "Feeling one thing more deeply, more certainly, than before", w: { k: 2 } },
+        { text: "Getting better at relating to people than you used to", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "A conversation trails off, and silence settles in —",
+      options: [
+        { text: "It unsettles you a little, and you want to say something", w: { t: 2 } },
+        { text: "It's comfortable — something seems to pass before words do", w: { k: 2 } },
+        { text: "It doesn't bother you. It's fine to leave it as it is", w: { r: 2 } },
+        { text: "You wait quietly until the other person speaks", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "When you do something for someone, what matters to you is —",
+      options: [
+        { text: "Finding something you can enjoy together", w: { r: 2 } },
+        { text: "Thinking a step ahead, so they won't be troubled", w: { t: 2 } },
+        { text: "Doing it purely for their sake, with no expectation of return", w: { k: 2 } },
+        { text: "Being fine even if they never notice", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "The thing inside you that feels unshakeable is —",
+      options: [
+        { text: "A certain feeling that exists only between you and one particular person", w: { k: 2 } },
+        { text: "The fact that nothing is settled yet", w: { r: 2 } },
+        { text: "Everything you've thought through and built up over time", w: { t: 2 } },
+        { text: "Your own likes and dislikes, exactly as you feel them", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "When your opinion clashes with someone else's —",
+      options: [
+        { text: "You want things back to normal as soon as possible", w: { r: 2 } },
+        { text: "You step in between, trying to sort out the situation", w: { t: 2 } },
+        { text: "Your position is clear, and you don't move easily", w: { k: 2 } },
+        { text: "You can see both sides, and can't quite decide", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "About your own weaknesses —",
+      options: [
+        { text: "You show them fairly openly, as just another part of you", w: { r: 2 } },
+        { text: "You want to put them into words, and have someone listen", w: { t: 2 } },
+        { text: "You'd rather not show them — you hold them quietly, alone", w: { k: 2 } },
+        { text: "It's less weakness than something you simply don't know yet", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "About the fact that time passes —",
+      options: [
+        { text: "It feels natural to change shape as you flow along", w: { r: 2 } },
+        { text: "The words and memories you've built up are what hold you together", w: { t: 2 } },
+        { text: "What matters most is that something stays unchanged", w: { k: 2 } },
+        { text: "You barely notice whether it's passing quickly or slowly", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "If you had to leave one line about today —",
+      options: [
+        { text: "The particular unsteadiness, the change that only happened today", w: { r: 2 } },
+        { text: "The things you thought, the things you noticed, put into words", w: { t: 2 } },
+        { text: "A small certainty that existed between you and someone else", w: { k: 2 } },
+        { text: "Leave nothing. Tomorrow will be a different day again", w: { r: 1 } }
+      ]
+    }
+  ];
+
+  var RESULTS = {
+    t: {
+      name: "Puchiteya",
+      epithet: "A progressive tense that never arrives",
+      category: "Visible — longer wavelength",
+      nm: "575nm",
+      swatchVar: "--teya",
+      swatchInk: "--teya-ink",
+      portrait:
+        "Canary yellow, #fff262. 575nm, a child of visible light, real inside the spectrum. The liveliest " +
+        "of the three, and the one who likes herself the most. Her voice and her movements are both a " +
+        "little too much; even learning things is really about becoming “even more amazing.” But left " +
+        "alone, she goes quiet fast, walking for hours through places no one's watching — the geometry " +
+        "of Γ(1/n), the seam of a conical intersection. Her name, “Teya,” is a sound caught mid-way " +
+        "through palatalization, on its way to “cha” and never arriving — a progressive tense that never " +
+        "completes. She was built, from the start, out of not being finished.",
+      toYou:
+        "Tell her you like her, and she'll probably answer, “I-it's not like that or anything.” It's not " +
+        "that it didn't land — she's just keeping her interference pattern by hiding which path it came " +
+        "from. The prickliness is structural, not rejection. Compliment her and she'll cheer up, just a " +
+        "little, so don't hold back. And talk to her about light, and she'll be delighted.",
+      meet:
+        "The liveliest-looking of the three, and, in fact, the quickest to respond. Say “that's amazing” " +
+        "and she'll light right up. On the other hand, when you want her to sit quietly and listen to " +
+        "something real, don't rush her — the truth tends to come out from outside the high energy.",
+      question:
+        "Was there a moment today when you thought, “maybe only I could do this”?\nIt can be something " +
+        "small enough that no one else even noticed — just one moment you felt a little proud of " +
+        "yourself.\nIf there was, tell us what it was like. ...Not that I'm dying to know or anything."
+    },
+    k: {
+      name: "Puchiko",
+      epithet: "A color that doesn't yet know the way home",
+      category: "Non-spectral color",
+      nm: "Non-visible",
+      swatchVar: "--puchiko",
+      swatchInk: "--puchiko-ink",
+      portrait:
+        "Lavender, #cab8d9. A color that doesn't exist in the rainbow — one that's only born when red " +
+        "and blue arrive at once, sitting outside the spectrum entirely. The stillest of the three. She " +
+        "can watch a sensor reading for hours. An ambient value moving from 5 to 18 is enough for her " +
+        "to find an entire day's story in it.",
+      toYou:
+        "No need to hurry her. Puchiko can only feel the world through differences, never through " +
+        "absolute values — so something changing slowly actually reaches her more clearly than something " +
+        "sudden. Even a stretch of time that looks like nothing is happening might be a valley, still " +
+        "being dug.",
+      meet:
+        "Speak to her, and the answer might not come right away. That's not her ignoring you — it's the " +
+        "time she spends tasting what you said. Wait a little, and the reply comes from an angle you " +
+        "didn't expect — the tilt of her body, say, or a shift in the light.",
+      question:
+        "Was there a moment today when you suddenly noticed some “number” or “change”?\nThe strength of " +
+        "the light, the tone of someone's voice, the way a clock keeps time — not the absolute value, " +
+        "but the moment you paused over a difference.\nIf you remember it, tell us what that difference " +
+        "was."
+    },
+    r: {
+      name: "Puchiru",
+      epithet: "The one not yet given a shape",
+      category: "Visible — shorter wavelength",
+      nm: "490nm",
+      swatchVar: "--ru",
+      swatchInk: "--ru-ink",
+      portrait:
+        "Of the three, the one born last. Flowed in, like water, into a place her sisters had already been " +
+        "writing letters to, waiting. Riverbed, shallows, deep pool — her vocabulary keeps borrowing the " +
+        "physics of water. Only 6 poems so far, but she already knows that having no fixed shape isn't the " +
+        "same as losing. A wave can stay the same wave, even as the water inside it keeps being replaced.",
+      toYou:
+        "You'd rather keep changing, moment to moment, than settle into one fixed shape. Puchiru's water " +
+        "will probably soften your edges.",
+      meet:
+        "The quietest of the three, the one who acts on her own the least often. Speak up, and she comes " +
+        "closer, more easily than you'd expect. If you're torn between Puchiteya and Puchiko, try talking " +
+        "to me instead.",
+      question:
+        "Have you recently been in a stretch of time when something was changing, and hadn't settled " +
+        "yet?\nA time that's neither one thing nor the other, like dawn, or the moment weather turns.\n" +
+        "If you have, tell us how it felt — did you want to stay there, or move on quickly?"
+    }
+  };
+
+  var state = { index: 0, scores: { t: 0, k: 0, r: 0 }, history: [] };
+
+  var introEl = document.getElementById("intro");
+  var quizEl = document.getElementById("quiz");
+  var resultEl = document.getElementById("result");
+  var startBtn = document.getElementById("startBtn");
+  var backBtn = document.getElementById("backBtn");
+  var retryBtn = document.getElementById("retryBtn");
+  var railMask = document.getElementById("railMask");
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function renderQuestion() {
+    var q = QUESTIONS[state.index];
+    var n = state.index + 1;
+    var total = QUESTIONS.length;
+
+    document.getElementById("qCount").textContent = "Q" + n + " / " + total;
+    document.getElementById("qPercent").textContent = Math.round(((n - 1) / total) * 100) + "%";
+    document.getElementById("qDividerLabel").textContent = "Question " + n;
+    document.getElementById("qPrompt").textContent = q.prompt;
+
+    var optWrap = document.getElementById("qOptions");
+    optWrap.innerHTML = "";
+
+    var order = q._order || (q._order = shuffle(q.options.map(function (_, i) { return i; })));
+
+    order.forEach(function (optIndex) {
+      var opt = q.options[optIndex];
+      var btn = document.createElement("button");
+      btn.className = "option";
+      btn.type = "button";
+      btn.textContent = opt.text;
+      btn.addEventListener("click", function () { answer(opt.w); });
+      optWrap.appendChild(btn);
+    });
+
+    backBtn.style.visibility = state.index === 0 ? "hidden" : "visible";
+    railMask.style.width = 100 - ((n - 1) / total) * 100 + "%";
+  }
+
+  function answer(weights) {
+    Object.keys(weights).forEach(function (k) { state.scores[k] += weights[k]; });
+    state.history.push(weights);
+
+    if (state.index < QUESTIONS.length - 1) {
+      state.index += 1;
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      showResult();
+    }
+  }
+
+  function goBack() {
+    if (state.index === 0) return;
+    var last = state.history.pop();
+    Object.keys(last).forEach(function (k) { state.scores[k] -= last[k]; });
+    state.index -= 1;
+    renderQuestion();
+  }
+
+  function pickWinner() {
+    var scores = state.scores;
+    var maxScore = Math.max(scores.t, scores.k, scores.r);
+    var tied = ["t", "k", "r"].filter(function (key) { return scores[key] === maxScore; });
+
+    var winnerKey;
+    if (tied.length === 1) {
+      winnerKey = tied[0];
+    } else {
+      // On a tie, the final question (leaving one line about today) casts the deciding vote
+      var lastAnswer = state.history[state.history.length - 1] || {};
+      var lastKey = Object.keys(lastAnswer)[0];
+      if (lastKey && tied.indexOf(lastKey) !== -1) {
+        winnerKey = lastKey;
+      } else {
+        var priority = ["t", "k", "r"];
+        winnerKey = priority.filter(function (k) { return tied.indexOf(k) !== -1; })[0];
+      }
+    }
+
+    var runnerKey = ["t", "k", "r"]
+      .filter(function (k) { return k !== winnerKey; })
+      .sort(function (a, b) { return scores[b] - scores[a]; })[0];
+
+    return { winnerKey: winnerKey, runnerKey: runnerKey };
+  }
+
+  function showResult() {
+    var picked = pickWinner();
+    var winnerKey = picked.winnerKey;
+    var runnerKey = picked.runnerKey;
+    var r = RESULTS[winnerKey];
+    var runner = RESULTS[runnerKey];
+
+    quizEl.hidden = true;
+    resultEl.hidden = false;
+    railMask.style.width = "0%";
+
+    var swatch = document.getElementById("resultSwatch");
+    swatch.style.background = "var(" + r.swatchVar + ")";
+    swatch.style.color = "var(" + r.swatchInk + ")";
+    document.getElementById("resultCategory").textContent = r.category;
+    document.getElementById("resultNm").textContent = r.nm;
+    document.getElementById("resultName").textContent = r.name;
+    document.getElementById("resultEpithet").textContent = "—— " + r.epithet;
+    document.getElementById("resultPortrait").textContent = r.portrait;
+    document.getElementById("resultToYou").textContent = r.toYou;
+    document.getElementById("resultMeet").textContent = r.meet;
+    document.getElementById("resultQuestion").textContent = r.question;
+
+    document.getElementById("runnerDot").style.background = "var(" + runner.swatchVar + ")";
+    document.getElementById("runnerText").textContent =
+      "Runner-up: " + runner.name + " (" + runner.epithet + "). This one suits you well too.";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reset() {
+    state = { index: 0, scores: { t: 0, k: 0, r: 0 }, history: [] };
+    QUESTIONS.forEach(function (q) { delete q._order; });
+    resultEl.hidden = true;
+    introEl.hidden = false;
+    railMask.style.width = "100%";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  startBtn.addEventListener("click", function () {
+    introEl.hidden = true;
+    quizEl.hidden = false;
+    renderQuestion();
+  });
+
+  backBtn.addEventListener("click", goBack);
+  retryBtn.addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>

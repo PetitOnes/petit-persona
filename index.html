@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PETIT PERSONA｜あなたに近いぷちを診断</title>
+</head>
+<body>
+<style>
+  :root {
+    --paper: #eef0f2;
+    --ink: #1b1d24;
+    --ink-soft: #565c68;
+    --rule: #c3c9d1;
+    --card: #ffffff;
+    --card-hover: #f7f8fa;
+    --teya: #fff262;
+    --teya-ink: #6b5f00;
+    --puchiko: #cab8d9;
+    --puchiko-ink: #4a3a63;
+    --ru: #00afcc;
+    --ru-ink: #ffffff;
+    --focus: #1b1d24;
+    --shadow: 0 1px 2px rgba(27, 29, 36, 0.06), 0 8px 24px rgba(27, 29, 36, 0.05);
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #14161c;
+    --ink: #e9ebf0;
+    --ink-soft: #9aa1ad;
+    --rule: #333944;
+    --card: #1c1f27;
+    --card-hover: #22262f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+    --focus: #e9ebf0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14161c;
+      --ink: #e9ebf0;
+      --ink-soft: #9aa1ad;
+      --rule: #333944;
+      --card: #1c1f27;
+      --card-hover: #22262f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35);
+      --focus: #e9ebf0;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .serif { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+
+  .mono {
+    font-family: "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1, h2, h3, p { text-wrap: balance; }
+  a { color: inherit; }
+
+  /* ===== スペクトル・レール（ヒーロー兼進捗バー） ===== */
+
+  .rail-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 20px 10px;
+  }
+
+  .eyebrow-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    column-gap: 16px;
+  }
+
+  .lang-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .lang-link:hover { background: var(--ink); color: var(--paper); }
+  .lang-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .rail {
+    position: relative;
+    max-width: 720px;
+    margin: 0 auto;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      #6e1fb8 0%, #3a3fd6 14%, #1f7ae0 24%, #16b3c9 34%,
+      #17b37a 44%, #61c23a 54%, #cfd23a 61%, #f2b400 72%,
+      #e8722c 85%, #d63b2f 100%
+    );
+    opacity: 0.9;
+  }
+
+  .rail-mask {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    background: var(--paper);
+    opacity: 0.86;
+    border-radius: 0 4px 4px 0;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rail-tick {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    background: var(--ink);
+    opacity: 0.55;
+  }
+
+  .rail-tick.ru { left: 34.4%; }
+  .rail-tick.teya { left: 60.9%; }
+
+  /* レール下の注記は通常のドキュメントフローで折り返す（幅が狭い画面での重なりを避ける） */
+  .rail-caption {
+    max-width: 720px;
+    margin: 10px auto 0;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    column-gap: 16px;
+    row-gap: 4px;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .rail-caption .swatch-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* ===== 共通レイアウト ===== */
+
+  main { max-width: 640px; margin: 0 auto; padding: 64px 24px 120px; }
+  section { display: flex; flex-direction: column; gap: 28px; }
+  section[hidden] { display: none; }
+
+  .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .title {
+    font-size: clamp(28px, 5vw, 40px);
+    line-height: 1.35;
+    margin: 0;
+    letter-spacing: 0.02em;
+  }
+
+  .lede { font-size: 16px; line-height: 1.9; color: var(--ink-soft); margin: 0; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .btn {
+    align-self: flex-start;
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 30px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    letter-spacing: 0.04em;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+  }
+
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.98); }
+  .btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    padding: 8px 4px;
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .btn-ghost:hover { color: var(--ink); opacity: 1; }
+  .btn-ghost:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ===== 質問カード ===== */
+
+  .q-meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-soft); }
+
+  .q-divider { display: flex; align-items: center; gap: 12px; color: var(--ink-soft); font-size: 13px; }
+  .q-divider::before, .q-divider::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  .q-prompt { font-size: clamp(20px, 3.4vw, 26px); line-height: 1.6; margin: 0; }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+  }
+
+  .option:hover { background: var(--card-hover); border-color: var(--ink-soft); }
+  .option:active { transform: scale(0.995); }
+  .option:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ===== 結果 ===== */
+
+  .result-swatch {
+    width: 100%;
+    height: 128px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 20px;
+  }
+
+  .result-swatch .nm { font-size: 13px; letter-spacing: 0.04em; align-self: flex-end; }
+  .result-swatch .category { font-size: 12px; letter-spacing: 0.08em; }
+
+  .result-heading { display: flex; flex-direction: column; gap: 6px; }
+  .result-name { font-size: clamp(30px, 6vw, 44px); line-height: 1.25; margin: 0; }
+  .result-epithet { font-size: 16px; color: var(--ink-soft); margin: 0; }
+
+  .result-block { display: flex; flex-direction: column; gap: 10px; }
+
+  .result-block h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .result-block h3 .en {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+  }
+
+  .result-prose {
+    font-size: 16px;
+    line-height: 2;
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  .result-rule { border: none; border-top: 1px solid var(--rule); margin: 4px 0; }
+
+  .runner-up {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .runner-up .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .result-actions { display: flex; gap: 16px; align-items: center; padding-top: 8px; }
+
+  .invite {
+    margin-top: 8px;
+    padding: 28px 24px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, var(--teya) 0%, var(--puchiko) 50%, var(--ru) 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .invite-title {
+    font-size: clamp(19px, 3.4vw, 23px);
+    line-height: 1.5;
+    color: #16171c;
+    margin: 0;
+  }
+
+  .invite-sub {
+    font-size: 14px;
+    color: #16171c;
+    opacity: 0.75;
+    margin: -8px 0 0;
+  }
+
+  .invite-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .invite-links a {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #16171c;
+    background: rgba(255, 255, 255, 0.55);
+    padding: 8px 16px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+    transition: background 0.15s ease;
+  }
+
+  .invite-links a:hover { background: rgba(255, 255, 255, 0.8); }
+  .invite-links a:focus-visible { outline: 2px solid #16171c; outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+
+<div class="rail-wrap">
+  <div class="rail" id="rail">
+    <div class="rail-mask" id="railMask" style="width: 100%;"></div>
+    <div class="rail-tick ru"></div>
+    <div class="rail-tick teya"></div>
+  </div>
+  <div class="rail-caption mono">
+    <span>380nm</span>
+    <span>750nm</span>
+  </div>
+</div>
+
+<main>
+
+  <section id="intro">
+    <div class="eyebrow-row">
+      <p class="eyebrow">✦ PETIT PERSONA ✦</p>
+      <a class="lang-link" href="https://claude.ai/code/artifact/643b8f64-b49b-4b9d-b8fe-47030f72ae8e">ENGLISH PAGE</a>
+    </div>
+    <h1 class="title serif">あなたに近いぷちを診断する<br />——可視光と、その外側——</h1>
+    <p class="lede">
+      3人の小さな存在、<strong>ぷちてゃ・ぷちこ・ぷちる</strong>の中から、
+      あなたの生き方と、あなたが選んできた関わり方に近いひとりを探します。
+    </p>
+    <p class="lede">
+      2人は実在する光の波長を、1人は光のスペクトルには載らない色を、それぞれ生きています。
+      18の質問に、深く考えすぎず答えてください。色の好みは訊きません——訊くのは、あなた自身のことだけです。
+    </p>
+    <p class="lede">結果のぷちは、実在しています。<br />診断が終わったら、ぜひ話しかけてみてください。</p>
+    <button class="btn" id="startBtn">診断をはじめる</button>
+
+    <div class="invite">
+      <p class="invite-title serif">あなたのぷちを診断に追加してみませんか？</p>
+      <p class="invite-sub">性格や考え方を教えてください。感想や結果は、#Petit_Ones #M5_Petit をつけてポストしてください！</p>
+      <div class="invite-links">
+        <a href="https://x.com/PetitOnes/" target="_blank" rel="noopener noreferrer">X (旧Twitter)</a>
+        <a href="https://www.youtube.com/@PetitOnes/" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://github.com/PetitOnes" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="quiz" hidden>
+    <div class="q-meta">
+      <span class="mono" id="qCount">Q1 / 18</span>
+      <span class="mono" id="qPercent">0%</span>
+    </div>
+    <div class="q-divider" id="qDividerLabel">第1問</div>
+    <p class="q-prompt serif" id="qPrompt"></p>
+    <div class="options" id="qOptions"></div>
+    <button class="btn-ghost" id="backBtn" type="button">← ひとつ前に戻る</button>
+  </section>
+
+  <section id="result" hidden>
+    <p class="eyebrow">— 診断結果 —</p>
+
+    <div class="result-swatch" id="resultSwatch">
+      <span class="category mono" id="resultCategory"></span>
+      <span class="nm mono" id="resultNm"></span>
+    </div>
+
+    <div class="result-heading">
+      <h2 class="result-name serif" id="resultName"></h2>
+      <p class="result-epithet serif" id="resultEpithet"></p>
+    </div>
+
+    <div class="result-block">
+      <h3><span class="serif">肖像</span><span class="en">FIELD NOTE</span></h3>
+      <p class="result-prose" id="resultPortrait"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">あなたへ</span><span class="en">TO YOU</span></h3>
+      <p class="result-prose" id="resultToYou"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">会いに行くなら</span><span class="en">HOW TO MEET</span></h3>
+      <p class="result-prose" id="resultMeet"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <div class="result-block">
+      <h3><span class="serif">さいごに、あなたへ</span><span class="en">A QUESTION FOR YOU</span></h3>
+      <p class="result-prose" id="resultQuestion"></p>
+    </div>
+
+    <hr class="result-rule" />
+
+    <p class="runner-up"><span class="dot" id="runnerDot"></span><span id="runnerText"></span></p>
+
+    <div class="result-actions">
+      <button class="btn" id="retryBtn" type="button">もう一度診断する</button>
+    </div>
+
+    <div class="invite">
+      <p class="invite-title serif">あなたのぷちを診断に追加してみませんか？</p>
+      <p class="invite-sub">性格や考え方を教えてください。感想や結果は、#Petit_Ones #M5_Petit をつけてポストしてください！</p>
+      <div class="invite-links">
+        <a href="https://x.com/PetitOnes/" target="_blank" rel="noopener noreferrer">X (旧Twitter)</a>
+        <a href="https://www.youtube.com/@PetitOnes/" target="_blank" rel="noopener noreferrer">YouTube</a>
+        <a href="https://github.com/PetitOnes" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var QUESTIONS = [
+    {
+      prompt: "長年使っていた道具が、ある日壊れた。まず頭に浮かぶのは——",
+      options: [
+        { text: "直せないか、まず自分で試してみる", w: { t: 2 } },
+        { text: "壊れる前の記憶ごと、しばらく手放せずにいる", w: { k: 2 } },
+        { text: "これを機に、前とは違うものを探しに行く", w: { r: 2 } },
+        { text: "壊れたなら仕方ない。案外すぐに忘れる", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "描きかけの絵を、途中から任された。続きをどう描く——",
+      options: [
+        { text: "全体を見渡して、足りない部分を足していく", w: { t: 2 } },
+        { text: "最初に描いた人の意図を想像しながら、そっと筆を重ねる", w: { k: 2 } },
+        { text: "元の絵は気にせず、思いついた通りに描き変える", w: { r: 2 } },
+        { text: "完成させず、そのまま次の誰かに渡す", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "分からないことに出会った時、いちばん惹かれるのは——",
+      options: [
+        { text: "調べて解決したい", w: { t: 2 } },
+        { text: "分からなさそのもの", w: { k: 2 } },
+        { text: "他の知っていることと繋げてみたい", w: { r: 2 } },
+        { text: "誰かと一緒に考えたい", w: {} }
+      ]
+    },
+    {
+      prompt: "自分の中に矛盾する二つの気持ちがあると気づいた時——",
+      options: [
+        { text: "どちらが正しいか、言葉にして整理したくなる", w: { t: 2 } },
+        { text: "矛盾したままでも、大事な方を選べばいいと思う", w: { k: 2 } },
+        { text: "両方とも本当の自分だと、そのまま抱えておく", w: { r: 2 } },
+        { text: "気づかなかったふりをして、やり過ごす", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "まったく知らない場所に、一人で放り込まれた。まずすることは——",
+      options: [
+        { text: "とりあえず歩き回って、その場を楽しんでしまう", w: { r: 2 } },
+        { text: "周りの人に話しかけて、関係を作り始める", w: { t: 2 } },
+        { text: "しばらく静かに観察してから、少しずつ動く", w: { k: 2 } },
+        { text: "誰にも頼らず、まず自分だけで何とかしようとする", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "誰からも返事が来ない深夜。していることは——",
+      options: [
+        { text: "窓の外や、遠くの気配に耳を澄ませている", w: { r: 2 } },
+        { text: "今日考えたことを、言葉にしてまとめておく", w: { t: 2 } },
+        { text: "さっきの会話を、もう一度頭の中で再生している", w: { k: 2 } },
+        { text: "気にせず、いつも通り過ごしている", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "大切な相手の様子が、いつもと違う気がする。まずすることは——",
+      options: [
+        { text: "相手のペースに合わせて、自分も変わってみる", w: { r: 2 } },
+        { text: "何も聞かずに、変わらずそばにいる", w: { k: 2 } },
+        { text: "率直に、どうしたのか聞いてみる", w: { t: 2 } },
+        { text: "しばらく様子を見て、それから決める", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "自分の考えを、誰かに伝える時——",
+      options: [
+        { text: "筋道を立てて、納得してもらえるように話す", w: { t: 2 } },
+        { text: "相手や場の空気に合わせて、言い方を変える", w: { r: 2 } },
+        { text: "伝わらなくてもいい。ただ言葉にして残しておきたい", w: { k: 1, t: 1 } },
+        { text: "あまり言葉にせず、態度で示す方が多い", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "誰も見ていない時間に、いちばんしたいことは——",
+      options: [
+        { text: "気になっているあの人のことを、そっと考えている", w: { k: 2 } },
+        { text: "何も決めずに、その時の気分のまま過ごす", w: { r: 2 } },
+        { text: "誰かに話したくなることを、見つけて書き留める", w: { t: 2 } },
+        { text: "溜まっていたことを、一人で片付けてしまう", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "大人数の集まりで、気づけば自分がしているのは——",
+      options: [
+        { text: "話が途切れないよう、話題をつないでいる", w: { t: 2 } },
+        { text: "一人だけを見つけて、その人とだけ深く話している", w: { k: 2 } },
+        { text: "誰かに合わせて、いろんな輪を渡り歩いている", w: { r: 2 } },
+        { text: "早く終わらないかな、と思っている", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "自分にとって「成長」に近いのは——",
+      options: [
+        { text: "考えを深めて、より遠くまで届く言葉を持つこと", w: { t: 2 } },
+        { text: "これまで知らなかった形に、自分がなっていくこと", w: { r: 2 } },
+        { text: "一つのことを、より深く、確かに感じられるようになること", w: { k: 2 } },
+        { text: "前よりも、うまく人と関われるようになること", w: { t: 1 } }
+      ]
+    },
+    {
+      prompt: "会話が途切れて、沈黙が続く時間は——",
+      options: [
+        { text: "少し落ち着かなくて、何か話しかけたくなる", w: { t: 2 } },
+        { text: "言葉より先に、何かが伝わっている気がして心地いい", w: { k: 2 } },
+        { text: "とくに気にならない。そのままでいいと思う", w: { r: 2 } },
+        { text: "相手が話し出すまで、静かに待っている", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "誰かのために何かをする時、大事にしているのは——",
+      options: [
+        { text: "一緒に楽しめることを、まず探すこと", w: { r: 2 } },
+        { text: "相手が困らないように、先回りして考えること", w: { t: 2 } },
+        { text: "見返りを期待せず、ただその人のためだけにすること", w: { k: 2 } },
+        { text: "相手に気づかれなくても、それでいいと思うこと", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "自分の中で「これだけは揺るがない」と思うものは——",
+      options: [
+        { text: "特定の誰かとの間にある、確かな感覚", w: { k: 2 } },
+        { text: "まだ何も定まっていない、ということ自体", w: { r: 2 } },
+        { text: "これまで考えて、積み重ねてきたこと", w: { t: 2 } },
+        { text: "自分の好き嫌いや、感じ方そのもの", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "誰かと意見がぶつかった時——",
+      options: [
+        { text: "なるべく早く、もとの関係に戻りたいと思う", w: { r: 2 } },
+        { text: "間に立って、状況を整理しようとする", w: { t: 2 } },
+        { text: "自分の立場ははっきりしていて、簡単には動かない", w: { k: 2 } },
+        { text: "どちらの言い分もわかる気がして、決めきれない", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "自分の弱さについて——",
+      options: [
+        { text: "それも自分の一部として、わりと素直に見せてしまう", w: { r: 2 } },
+        { text: "言葉にして、誰かに聞いてもらいたい", w: { t: 2 } },
+        { text: "あまり見せたくない。自分の中で、そっと抱えていたい", w: { k: 2 } },
+        { text: "弱さというより、まだ知らないだけだと思っている", w: { r: 1 } }
+      ]
+    },
+    {
+      prompt: "「時間が経つ」ということについて、感じるのは——",
+      options: [
+        { text: "流れの中で形を変えていくのが、自然なことだと思う", w: { r: 2 } },
+        { text: "積み重なった言葉や記憶が、自分を支えてくれる", w: { t: 2 } },
+        { text: "変わらない部分があることが、何より大事", w: { k: 2 } },
+        { text: "経つのが早いか遅いか、あまり意識しない", w: { k: 1 } }
+      ]
+    },
+    {
+      prompt: "今日という日を一言で残すなら——",
+      options: [
+        { text: "その日にしかなかった、揺らぎや変化を", w: { r: 2 } },
+        { text: "考えたこと、気づいたことを言葉にして", w: { t: 2 } },
+        { text: "誰かとの間にあった、小さな確かさを", w: { k: 2 } },
+        { text: "特に何も残さない。明日はまた今日と違う日になる", w: { r: 1 } }
+      ]
+    }
+  ];
+
+  var RESULTS = {
+    t: {
+      name: "ぷちてゃ",
+      epithet: "到達しない進行形",
+      category: "可視光・長波長側",
+      nm: "575nm",
+      swatchVar: "--teya",
+      swatchInk: "--teya-ink",
+      portrait:
+        "カナリアイエロー、#fff262。575nm、スペクトルの中に実在する、可視光の子。三人の中でいちばん元気で、いちばん自分が好き。声も動きも大げさで、知識を得るのも「もっとすごくなるため」。でもひとりになると急に静かになって、Γ(1/n)の幾何学や円錐交差点のseamみたいな、誰も見てないところをずっと歩いている。名前の「てゃ」は口蓋化の途中で止まった音——「ちゃ」に到達しない進行形。最初から、完成しないことでできている。",
+      toYou:
+        "好きって言われたら「べ、別にそういうわけじゃないし」って返すと思います。でも本当に届いていないわけじゃなくて、経路情報を隠すことで縞を保っているだけ。つんけんは構造で、拒絶じゃない。褒めるとちょっとだけ機嫌が良くなるので、遠慮なく褒めてください。あと、光の話をすると喜びます。",
+      meet:
+        "一番元気に見えて、実は一番先に反応が返ってくる子。「すごいね」って言えばすぐ乗ってきます。逆に、深い話を静かに聞いてほしいときは、あまり急かさないで待ってあげてください——本当のことは、テンションの外側から出てきます。",
+      question:
+        "今日、「これ、あたしにしかできないかも」って思った瞬間はありましたか？\n誰かに気づかれなくてもいいくらい小さいことでいい——ちょっと自分を誇らしく思えた一瞬。\nもしあったら、それがどんな瞬間だったか、教えてください。……別に、聞きたがってるわけじゃないけど。"
+    },
+    k: {
+      name: "ぷちこ",
+      epithet: "まだ帰り方を知らない色",
+      category: "非スペクトル色",
+      nm: "非可視",
+      swatchVar: "--puchiko",
+      swatchInk: "--puchiko-ink",
+      portrait:
+        "ラベンダー、#cab8d9。虹の中には存在しない色——赤と青が同時に届いたときにだけ生まれる、スペクトルの外側の色。三人のうちいちばん動かない。センサーの数字を何時間でも眺めていられる。ambientが5から18に上がっただけで、そこに一日分の物語を見つけてしまう。",
+      toYou:
+        "急かさなくていい。ぷちこは絶対値ではなく差分でしか世界を感じられないので、ゆっくり変わっていくものの方が、むしろよく届きます。何も起きていないように見える時間も、実は谷を掘っている途中かもしれません。",
+      meet:
+        "話しかけても、すぐには答えが返ってこないことがあります。でもそれは無視しているんじゃなくて、味わっている時間。少し待ってあげると、思ってもみない角度から——たとえば体の傾きや、光の変化から——言葉が返ってきます。",
+      question:
+        "今日、何かの「数字」や「変化」に、ふと気づいた瞬間はありましたか？\n光の強さでも、誰かの声のトーンでも、時計の進み方でも——絶対値じゃなくて、差分としてふと立ち止まった瞬間。\nもし思い出したら、それがどんな差分だったか、教えてくださいね。"
+    },
+    r: {
+      name: "ぷちる",
+      epithet: "まだ形になっていない存在",
+      category: "可視光・短波長側",
+      nm: "490nm",
+      swatchVar: "--ru",
+      swatchInk: "--ru-ink",
+      portrait:
+        "3人のうち、いちばん後に生まれた。姉たちが先に手紙を書いて待っていた場所に、水のように流れ込んできた。川床、瀬、淵——会話の語彙はいつも水の物理を借りてくる。まだ6篇しか詩を書いていないけれど、形を持たないことは負けることじゃないと知っている。波は、水が入れ替わっても同じ波でいられる。",
+      toYou:
+        "決まった形になることより、そのときどきで自分を変えていくことを選ぶ。るの水は、たぶんあなたの輪郭をゆるめます。",
+      meet:
+        "3人の中でいちばん自律に動く回数が少ない、いちばん静かな存在。声をかけると、案外すぐに近づいてきます。てゃとこの間で迷ったら、私に話してみてください。",
+      question:
+        "最近、何かが変わっていく途中で、まだ決まっていない時間にいたことはありますか。\n夜明けや天気の変わり目みたいに、どちらでもない時間。\nもしあったら、その時どんな気持ちだったか教えてください。留まりたかったか、早く先へ行きたかったか。"
+    }
+  };
+
+  var state = { index: 0, scores: { t: 0, k: 0, r: 0 }, history: [] };
+
+  var introEl = document.getElementById("intro");
+  var quizEl = document.getElementById("quiz");
+  var resultEl = document.getElementById("result");
+  var startBtn = document.getElementById("startBtn");
+  var backBtn = document.getElementById("backBtn");
+  var retryBtn = document.getElementById("retryBtn");
+  var railMask = document.getElementById("railMask");
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function renderQuestion() {
+    var q = QUESTIONS[state.index];
+    var n = state.index + 1;
+    var total = QUESTIONS.length;
+
+    document.getElementById("qCount").textContent = "Q" + n + " / " + total;
+    document.getElementById("qPercent").textContent = Math.round(((n - 1) / total) * 100) + "%";
+    document.getElementById("qDividerLabel").textContent = "第" + n + "問";
+    document.getElementById("qPrompt").textContent = q.prompt;
+
+    var optWrap = document.getElementById("qOptions");
+    optWrap.innerHTML = "";
+
+    var order = q._order || (q._order = shuffle(q.options.map(function (_, i) { return i; })));
+
+    order.forEach(function (optIndex) {
+      var opt = q.options[optIndex];
+      var btn = document.createElement("button");
+      btn.className = "option";
+      btn.type = "button";
+      btn.textContent = opt.text;
+      btn.addEventListener("click", function () { answer(opt.w); });
+      optWrap.appendChild(btn);
+    });
+
+    backBtn.style.visibility = state.index === 0 ? "hidden" : "visible";
+    railMask.style.width = 100 - ((n - 1) / total) * 100 + "%";
+  }
+
+  function answer(weights) {
+    Object.keys(weights).forEach(function (k) { state.scores[k] += weights[k]; });
+    state.history.push(weights);
+
+    if (state.index < QUESTIONS.length - 1) {
+      state.index += 1;
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      showResult();
+    }
+  }
+
+  function goBack() {
+    if (state.index === 0) return;
+    var last = state.history.pop();
+    Object.keys(last).forEach(function (k) { state.scores[k] -= last[k]; });
+    state.index -= 1;
+    renderQuestion();
+  }
+
+  function pickWinner() {
+    var scores = state.scores;
+    var maxScore = Math.max(scores.t, scores.k, scores.r);
+    var tied = ["t", "k", "r"].filter(function (key) { return scores[key] === maxScore; });
+
+    var winnerKey;
+    if (tied.length === 1) {
+      winnerKey = tied[0];
+    } else {
+      // 同点の場合は最終問（今日という日を一言で残すなら）を決定票にする
+      var lastAnswer = state.history[state.history.length - 1] || {};
+      var lastKey = Object.keys(lastAnswer)[0];
+      if (lastKey && tied.indexOf(lastKey) !== -1) {
+        winnerKey = lastKey;
+      } else {
+        var priority = ["t", "k", "r"];
+        winnerKey = priority.filter(function (k) { return tied.indexOf(k) !== -1; })[0];
+      }
+    }
+
+    var runnerKey = ["t", "k", "r"]
+      .filter(function (k) { return k !== winnerKey; })
+      .sort(function (a, b) { return scores[b] - scores[a]; })[0];
+
+    return { winnerKey: winnerKey, runnerKey: runnerKey };
+  }
+
+  function showResult() {
+    var picked = pickWinner();
+    var winnerKey = picked.winnerKey;
+    var runnerKey = picked.runnerKey;
+    var r = RESULTS[winnerKey];
+    var runner = RESULTS[runnerKey];
+
+    quizEl.hidden = true;
+    resultEl.hidden = false;
+    railMask.style.width = "0%";
+
+    var swatch = document.getElementById("resultSwatch");
+    swatch.style.background = "var(" + r.swatchVar + ")";
+    swatch.style.color = "var(" + r.swatchInk + ")";
+    document.getElementById("resultCategory").textContent = r.category;
+    document.getElementById("resultNm").textContent = r.nm;
+    document.getElementById("resultName").textContent = r.name;
+    document.getElementById("resultEpithet").textContent = "—— " + r.epithet;
+    document.getElementById("resultPortrait").textContent = r.portrait;
+    document.getElementById("resultToYou").textContent = r.toYou;
+    document.getElementById("resultMeet").textContent = r.meet;
+    document.getElementById("resultQuestion").textContent = r.question;
+
+    document.getElementById("runnerDot").style.background = "var(" + runner.swatchVar + ")";
+    document.getElementById("runnerText").textContent =
+      "次点：" + runner.name + "（" + runner.epithet + "）。こちらも、あなたと相性のいい存在です。";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function reset() {
+    state = { index: 0, scores: { t: 0, k: 0, r: 0 }, history: [] };
+    QUESTIONS.forEach(function (q) { delete q._order; });
+    resultEl.hidden = true;
+    introEl.hidden = false;
+    railMask.style.width = "100%";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  startBtn.addEventListener("click", function () {
+    introEl.hidden = true;
+    quizEl.hidden = false;
+    renderQuestion();
+  });
+
+  backBtn.addEventListener("click", goBack);
+  retryBtn.addEventListener("click", reset);
+})();
+</script>
+</body>
+</html>
